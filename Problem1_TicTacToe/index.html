@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tic-Tac-Toe AI | Neural Void</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #05050a;
+            --glass-bg: rgba(15, 15, 30, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent-primary: #6366f1;
+            --accent-secondary: #06b6d4;
+            --x-color: #38bdf8;
+            --o-color: #10b981;
+            --text-glow: rgba(99, 102, 241, 0.5);
+            --win-gold: #f59e0b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-deep);
+            color: #e2e8f0;
+            font-family: 'Outfit', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(99, 102, 241, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(6, 182, 212, 0.15) 0%, transparent 40%);
+            z-index: -1;
+        }
+
+        .bg-grid {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            transform: perspective(1000px) rotateX(60deg) translateY(-200px);
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove { 0% { background-position: 0 0; } 100% { background-position: 0 50px; } }
+
+        header { margin-top: 3rem; text-align: center; z-index: 10; }
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            background: linear-gradient(to right, #fff, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 320px 1fr 400px;
+            gap: 2rem;
+            max-width: 1300px;
+            width: 95%;
+            margin-top: 3rem;
+            z-index: 10;
+            padding-bottom: 5rem;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 140px);
+            grid-template-rows: repeat(3, 140px);
+            gap: 15px;
+        }
+
+        .cell {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .cell.x { color: var(--x-color); text-shadow: 0 0 20px var(--x-color); }
+        .cell.o { color: var(--o-color); text-shadow: 0 0 20px var(--o-color); }
+        .cell.win { border-color: var(--win-gold); color: var(--win-gold); text-shadow: 0 0 30px var(--win-gold); }
+
+        .log-list { flex-grow: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+        .log-item { padding: 8px 12px; background: rgba(255, 255, 255, 0.02); border-radius: 8px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; border-left: 2px solid transparent; }
+        .log-item.human { border-left-color: var(--x-color); }
+        .log-item.ai { border-left-color: var(--o-color); }
+
+        select, button {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #fff;
+            padding: 0.8rem 1rem;
+            border-radius: 12px;
+            font-family: inherit;
+        }
+        button { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); cursor: pointer; border: none; font-weight: 700; }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <header><h1>Tic Tac Toe AI</h1></header>
+    <div class="main-layout">
+        <div class="glass-panel">
+            <h2>Game Engine</h2>
+            <select id="game-mode"><option value="pve">Human vs AI</option><option value="pvp">Human vs Human</option></select>
+            <button id="btn-restart">Reset System</button>
+        </div>
+        <div style="display:flex; flex-direction:column; align-items:center;">
+            <div class="board" id="board">
+                <div class="cell" data-index="0"></div><div class="cell" data-index="1"></div><div class="cell" data-index="2"></div>
+                <div class="cell" data-index="3"></div><div class="cell" data-index="4"></div><div class="cell" data-index="5"></div>
+                <div class="cell" data-index="6"></div><div class="cell" data-index="7"></div><div class="cell" data-index="8"></div>
+            </div>
+            <div id="status" style="margin-top:2rem; font-size:1.5rem; font-weight:600;">YOUR TURN (X)</div>
+        </div>
+        <div class="glass-panel">
+            <h2>Activity Stream</h2>
+            <div class="log-list" id="log"></div>
+        </div>
+    </div>
+    <script>
+        const cells = document.querySelectorAll('.cell'), statusEl = document.getElementById('status'), logEl = document.getElementById('log');
+        let board = Array(9).fill(''), gameActive = true, currentPlayer = 'X';
+        const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+        cells.forEach(c => c.addEventListener('click', e => {
+            const idx = e.target.dataset.index;
+            if (!gameActive || board[idx] !== '') return;
+            makeMove(idx, currentPlayer);
+            if (gameActive) {
+                if (document.getElementById('game-mode').value === 'pve') {
+                    currentPlayer = 'O'; statusEl.textContent = "AI THINKING...";
+                    setTimeout(aiMove, 500);
+                } else {
+                    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                    statusEl.textContent = `PLAYER ${currentPlayer} TURN`;
+                }
+            }
+        }));
+
+        function makeMove(idx, p) {
+            board[idx] = p; cells[idx].textContent = p; cells[idx].classList.add(p.toLowerCase(), 'occupied');
+            const l = document.createElement('div'); l.className = `log-item ${p==='X'?'human':'ai'}`;
+            l.textContent = `> ${p} at pos ${idx}`; logEl.prepend(l);
+            checkEnd();
+        }
+
+        function aiMove() {
+            let bestScore = -Infinity, move = -1;
+            for (let i=0; i<9; i++) {
+                if (board[i] === '') {
+                    board[i] = 'O'; let score = minimax(board, 0, false); board[i] = '';
+                    if (score > bestScore) { bestScore = score; move = i; }
+                }
+            }
+            makeMove(move, 'O'); if (gameActive) { currentPlayer = 'X'; statusEl.textContent = "YOUR TURN (X)"; }
+        }
+
+        function minimax(b, depth, isMax) {
+            let res = checkWin(b);
+            if (res === 'O') return 10; if (res === 'X') return -10; if (!b.includes('')) return 0;
+            if (isMax) {
+                let s = -Infinity;
+                for (let i=0; i<9; i++) if (b[i]==='') { b[i]='O'; s = Math.max(s, minimax(b, depth+1, false)); b[i]=''; }
+                return s;
+            } else {
+                let s = Infinity;
+                for (let i=0; i<9; i++) if (b[i]==='') { b[i]='X'; s = Math.min(s, minimax(b, depth+1, true)); b[i]=''; }
+                return s;
+            }
+        }
+
+        function checkWin(b) {
+            for (let l of wins) if (b[l[0]] && b[l[0]]===b[l[1]] && b[l[0]]===b[l[2]]) return b[l[0]];
+            return null;
+        }
+
+        function checkEnd() {
+            let w = checkWin(board);
+            if (w) { gameActive = false; statusEl.textContent = `${w} WINS!`; }
+            else if (!board.includes('')) { gameActive = false; statusEl.textContent = "DRAW!"; }
+        }
+
+        document.getElementById('btn-restart').onclick = () => location.reload();
+    </script>
+</body>
+</html>

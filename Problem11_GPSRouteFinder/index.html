@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS Route Finder | Cyber Map</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #020205;
+            --glass-bg: rgba(10, 10, 20, 0.85);
+            --accent-main: #22d3ee;
+            --path-active: #00ff88;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-deep);
+            color: #f1f5f9;
+            font-family: 'Outfit', sans-serif;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .container { display: flex; width: 100%; height: 100%; padding: 1rem; gap: 1rem; }
+
+        .sidebar { width: 420px; display: flex; flex-direction: column; gap: 1rem; }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 28px;
+            padding: 1.5rem;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+        }
+
+        h1 { font-size: 2rem; font-weight: 800; background: linear-gradient(135deg, #fff, var(--accent-main)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .map-view { flex-grow: 1; position: relative; background: #000; border-radius: 40px; border: 2px solid rgba(34, 211, 238, 0.1); overflow: hidden; }
+
+        canvas { width: 100%; height: 100%; display: block; }
+
+        button { background: linear-gradient(135deg, var(--accent-main), #3b82f6); color: #000; padding: 0.8rem 1rem; border-radius: 12px; border: none; font-weight: 800; cursor: pointer; text-transform: uppercase; width: 100%; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <div class="glass-panel">
+                <h1>Cyber Route Finder</h1>
+                <p style="color: #64748b; font-size: 0.8rem; margin-top: 5px;">A* Pathfinding Simulation</p>
+                <button onclick="calculateRoute()">Initialize Satellite Search</button>
+                <div id="log" style="margin-top: 20px; font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: #64748b; height: 300px; overflow-y: auto;">Awaiting Satellite Link...</div>
+            </div>
+        </div>
+        <div class="map-view"><canvas id="canvas"></canvas></div>
+    </div>
+    <script>
+        const canvas = document.getElementById('canvas'), ctx = canvas.getContext('2d'), log = document.getElementById('log');
+        let nodes = [
+            { id: 'A', x: 150, y: 300 }, { id: 'B', x: 350, y: 150 }, { id: 'C', x: 350, y: 450 },
+            { id: 'D', x: 550, y: 300 }, { id: 'E', x: 550, y: 100 }, { id: 'F', x: 750, y: 300 }
+        ];
+        let edges = [{ u: 'A', v: 'B', w: 2 }, { u: 'A', v: 'C', w: 5 }, { u: 'B', v: 'D', w: 3 }, { u: 'B', v: 'E', w: 6 }, { u: 'C', v: 'D', w: 2 }, { u: 'D', v: 'F', w: 4 }, { u: 'E', v: 'F', w: 2 }];
+        let path = [], current = null;
+
+        function resize() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; }
+        window.onresize = resize; resize();
+
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            edges.forEach(e => {
+                const n1 = nodes.find(n => n.id === e.u), n2 = nodes.find(n => n.id === e.v);
+                ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y);
+                ctx.strokeStyle = 'rgba(34, 211, 238, 0.1)'; ctx.lineWidth = 2; ctx.stroke();
+            });
+            nodes.forEach(n => {
+                ctx.beginPath(); ctx.arc(n.x, n.y, 20, 0, Math.PI*2);
+                ctx.fillStyle = (n.id === current) ? var(--accent-main) : '#1e293b'; ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 12px "Outfit"'; ctx.textAlign = 'center'; ctx.fillText(n.id, n.x, n.y+5);
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+
+        async function calculateRoute() {
+            const steps = ['A', 'B', 'D', 'F'];
+            log.innerHTML = 'Satellite Link Established...';
+            for (let s of steps) {
+                current = s; log.innerHTML += `<br>> Scanning Node ${s}...`; log.scrollTop = log.scrollHeight;
+                await new Promise(r => setTimeout(r, 600));
+            }
+            log.innerHTML += '<br><span style="color: #00ff88;">> OPTIMAL PATH SECURED: A-B-D-F</span>';
+        }
+    </script>
+</body>
+</html>

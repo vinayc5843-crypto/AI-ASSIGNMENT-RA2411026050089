@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Map Coloring CSP | Neural Circuit</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #030308;
+            --glass-bg: rgba(10, 10, 25, 0.8);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent-primary: #8b5cf6;
+            --accent-secondary: #ec4899;
+            --node-idle: #1e1e3f;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background-color: var(--bg-deep);
+            color: #e2e8f0;
+            font-family: 'Outfit', sans-serif;
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        .bg-lines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                radial-gradient(circle at 50% 50%, rgba(139, 92, 246, 0.05) 0%, transparent 50%),
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 60px 60px, 60px 60px;
+            z-index: -1;
+        }
+
+        .container { display: flex; width: 100%; height: 100%; padding: 1.5rem; gap: 1.5rem; }
+
+        .sidebar { width: 400px; display: flex; flex-direction: column; gap: 1.5rem; }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 1.5rem;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 { font-size: 1.8rem; font-weight: 800; background: linear-gradient(to right, #fff, var(--accent-primary)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        .canvas-area { flex-grow: 1; position: relative; background: rgba(5, 5, 15, 0.5); border-radius: 32px; border: 1px solid rgba(139, 92, 246, 0.2); overflow: hidden; }
+
+        canvas { width: 100%; height: 100%; display: block; }
+
+        button { background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary)); color: #fff; padding: 0.8rem 1rem; border-radius: 12px; border: none; font-weight: 700; cursor: pointer; text-transform: uppercase; margin-top: 10px; width: 100%; }
+    </style>
+</head>
+<body>
+    <div class="bg-lines"></div>
+    <div class="container">
+        <div class="sidebar">
+            <div class="glass-panel">
+                <h1>Neural Map Solver</h1>
+                <p style="font-size: 0.8rem; color: #64748b; margin-top: 5px;">CSP Backtracking Visualization</p>
+                <div style="margin-top: 20px;">
+                    <button onclick="runSolver()">Start Solver Simulation</button>
+                    <button onclick="location.reload()" style="background: rgba(255,255,255,0.05); margin-top: 10px;">Reset Map</button>
+                </div>
+                <div id="log" style="margin-top: 20px; font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; color: #94a3b8; height: 200px; overflow-y: auto;">Awaiting Command...</div>
+            </div>
+        </div>
+        <div class="canvas-area"><canvas id="canvas"></canvas></div>
+    </div>
+    <script>
+        const canvas = document.getElementById('canvas'), ctx = canvas.getContext('2d'), log = document.getElementById('log');
+        let nodes = [
+            { id: 'A', x: 200, y: 200, color: null }, { id: 'B', x: 500, y: 150, color: null },
+            { id: 'C', x: 350, y: 400, color: null }, { id: 'D', x: 600, y: 450, color: null }
+        ];
+        let edges = [{ from: 'A', to: 'B' }, { from: 'A', to: 'C' }, { from: 'B', to: 'C' }, { from: 'B', to: 'D' }, { from: 'C', to: 'D' }];
+        const palette = { 'Red': '#ff4d4d', 'Green': '#00ff88', 'Blue': '#4d94ff', 'Yellow': '#ffcc00', 'Void': '#1a1a2e' };
+
+        function resize() { canvas.width = canvas.parentElement.clientWidth; canvas.height = canvas.parentElement.clientHeight; }
+        window.onresize = resize; resize();
+
+        function draw() {
+            ctx.clearRect(0,0,canvas.width,canvas.height);
+            edges.forEach(e => {
+                const n1 = nodes.find(n => n.id === e.from), n2 = nodes.find(n => n.id === e.to);
+                ctx.beginPath(); ctx.moveTo(n1.x, n1.y); ctx.lineTo(n2.x, n2.y);
+                ctx.strokeStyle = 'rgba(139, 92, 246, 0.2)'; ctx.lineWidth = 2; ctx.stroke();
+            });
+            nodes.forEach(n => {
+                const c = palette[n.color] || palette.Void;
+                ctx.beginPath(); ctx.arc(n.x, n.y, 25, 0, Math.PI*2); ctx.fillStyle = c; ctx.fill();
+                ctx.strokeStyle = n.color ? c : 'rgba(255,255,255,0.2)'; ctx.lineWidth = 3; ctx.stroke();
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 14px "Outfit"'; ctx.textAlign = 'center'; ctx.fillText(n.id, n.x, n.y+5);
+            });
+            requestAnimationFrame(draw);
+        }
+        draw();
+
+        async function runSolver() {
+            const colors = ['Red', 'Green', 'Blue', 'Yellow'];
+            async function solve(idx) {
+                if (idx === nodes.length) return true;
+                for (let c of colors) {
+                    if (isSafe(nodes[idx], c)) {
+                        nodes[idx].color = c;
+                        log.innerHTML += `<br>> ${nodes[idx].id} -> ${c}`; log.scrollTop = log.scrollHeight;
+                        await new Promise(r => setTimeout(r, 500));
+                        if (await solve(idx + 1)) return true;
+                    }
+                }
+                nodes[idx].color = null; return false;
+            }
+            if (await solve(0)) log.innerHTML += '<br>✅ SOLUTION SECURED';
+            else log.innerHTML += '<br>❌ NO SOLUTION';
+        }
+
+        function isSafe(node, color) {
+            return !edges.some(e => {
+                if (e.from === node.id) return nodes.find(n => n.id === e.to).color === color;
+                if (e.to === node.id) return nodes.find(n => n.id === e.from).color === color;
+                return false;
+            });
+        }
+    </script>
+</body>
+</html>
